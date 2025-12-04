@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Geological Front Camera — Live Preview + Location</title>
+  <style>
+    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial;display:flex;flex-direction:column;align-items:center;gap:12px;padding:18px}
+    video{width:100%;max-width:560px;border-radius:12px;background:#000}
+    .info{max-width:560px;width:100%;display:flex;justify-content:space-between;gap:8px;align-items:center}
+    .card{padding:10px;border-radius:10px;background:#f3f4f6;width:100%;box-shadow:0 6px 18px rgba(0,0,0,0.06)}
+    .warn{color:#b45309}
+    footer{font-size:12px;color:#666}
+  </style>
+</head>
+<body>
+  <h2>Geological Front Camera — Live Preview + Location</h2>
+  <video id="video" autoplay playsinline muted></video>
+
+  <div class="info">
+    <div class="card" id="coords">Location: <em>waiting for permission...</em></div>
+    <div class="card" id="accuracy">Accuracy: —</div>
+  </div>
+
+  <div class="card" id="status">Camera status: <strong>initializing...</strong></div>
+
+  <p class="warn">Note: This page requires secure context (HTTPS) or localhost to access camera.</p>
+
+  <script>
+    const video = document.getElementById('video');
+    const coordsEl = document.getElementById('coords');
+    const accEl = document.getElementById('accuracy');
+    const statusEl = document.getElementById('status');
+
+    async function startCamera() {
+      try {
+        statusEl.innerHTML = 'requesting camera permission...';
+        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
+        video.srcObject = stream;
+        statusEl.innerHTML = 'camera running (front camera requested)';
+      } catch (err) {
+        statusEl.innerHTML = 'camera error: ' + (err.message || err.name);
+      }
+    }
+
+    function startGeolocation() {
+      if (!('geolocation' in navigator)) {
+        coordsEl.innerHTML = 'Geolocation not supported';
+        return;
+      }
+
+      coordsEl.innerHTML = 'requesting geolocation permission...';
+
+      navigator.geolocation.watchPosition(
+        pos => {
+          const lat = pos.coords.latitude.toFixed(6);
+          const lon = pos.coords.longitude.toFixed(6);
+          const acc = pos.coords.accuracy;
+          coordsEl.innerHTML = `Latitude: <strong>${lat}</strong>, Longitude: <strong>${lon}</strong>`;
+          accEl.innerHTML = `± ${acc} meters`;
+        },
+        err => {
+          coordsEl.innerHTML = 'location error: ' + err.message;
+          accEl.innerHTML = '—';
+        },
+        { enableHighAccuracy: true, maximumAge: 5000, timeout: 10000 }
+      );
+    }
+
+    startCamera();
+    startGeolocation();
+  </script>
+</body>
+</html>
